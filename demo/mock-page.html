@@ -163,6 +163,37 @@ h3.sub + .lead { margin-bottom: 16px; }
 .downloads .alts { flex-basis: 100%; font-size: 13.5px; color: var(--muted); margin: 2px 0 0; }
 .downloads .alts a { color: var(--ink); }
 
+/* The window's layers, still: the demo's "See the layers" for phones, reduced motion and the
+   page on its own. The same layers and angle as the live one; they part as they come into
+   sight, and are apart at once with reduced motion. */
+.lyrs { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 36px; }
+.lyrs[hidden] { display: none; }
+.lyrs .scene { position: relative; height: 360px; }
+.lyrs .stack { position: absolute; left: 50%; top: 58%; width: 380px; height: 250px; margin: -125px 0 0 -190px; transform-style: preserve-3d; transform: scale(0.82) rotateX(55deg) rotateZ(-28deg); }
+.lyrs .p { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lyrs .os { border-radius: 22px; background: linear-gradient(135deg, var(--brand), var(--brand-deep)); box-shadow: 0 22px 40px rgba(5, 40, 45, 0.25); }
+.lyrs .content { left: 96px; top: 54px; right: 8px; bottom: 8px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); }
+.lyrs .content i { display: block; height: 6px; border-radius: 3px; background: var(--line-strong); margin: 14px 16px 0; }
+.lyrs .shell { background: color-mix(in srgb, var(--mint) 52%, var(--surface)); box-shadow: 0 0 0 1px var(--line-strong);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 25.3% 21.6%, 25.3% 96.8%, 97.9% 96.8%, 97.9% 21.6%, 25.3% 21.6%); }
+.lyrs .shell b { position: absolute; left: 96px; top: 15px; width: 250px; height: 20px; border-radius: 10px; background: var(--surface); }
+.lyrs .frame { border-radius: 22px; box-shadow: inset 0 0 0 7px var(--brand); }
+.lyrs .frame span { position: absolute; left: 16px; top: 14px; display: flex; gap: 7px; }
+.lyrs .frame span i { width: 13px; height: 13px; border-radius: 50%; }
+.lyrs.apart .content { transform: translateZ(72px); }
+.lyrs.apart .shell { transform: translateZ(136px); }
+.lyrs.apart .frame { transform: translateZ(200px); }
+.lyrs ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.lyrs li .g { font: 600 11.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.lyrs li b { display: block; font-size: 15px; margin-top: 2px; }
+.lyrs li span { display: block; color: var(--muted); font-size: 14px; }
+.lyrs .note { margin: 4px 0 0; font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); }
+@media (max-width: 720px) {
+  .lyrs { grid-template-columns: 1fr; gap: 8px; }
+  .lyrs .scene { height: 300px; }
+  .lyrs .stack { transform: scale(0.62) rotateX(55deg) rotateZ(-28deg); }
+}
+
 /* Scroll-in, only where motion is welcome */
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .reveal.seen { opacity: 1; transform: none; }
@@ -173,6 +204,7 @@ h3.sub + .lead { margin-bottom: 16px; }
   .hero .icon .pt { animation: none; transform: none; }
   .layer.live .state::before { animation: none; }
   .stage picture { transition: none; }
+  .lyrs .p { transition: none; }
 }
 
 @media (max-width: 760px) {
@@ -229,11 +261,11 @@ h3.sub + .lead { margin-bottom: 16px; }
       <div class="layer stand"><div class="name">The renderer<small>Chromium · C++</small></div><p>Draws web pages. In the app it's Chromium's engine; here it's swapped for a stand-in, and the rest doesn't notice.</p><span class="state">a stand-in here</span></div>
     </div>
     <div class="downloads">
-      <a class="dl primary" data-os="mac" href="https://github.com/sudiptadeb/project-b/releases/download/v0.3.8/Project-B-0.3.8.dmg"><svg><use href="#i-apple"/></svg><span><b>Download for Mac</b><small>Apple silicon · DMG</small></span></a>
-      <a class="dl" data-os="android" href="https://github.com/sudiptadeb/project-b/releases/download/v0.3.8/Project-B-0.3.8.apk"><svg><use href="#i-android"/></svg><span><b>Download for Android</b><small>arm64 phones · APK</small></span></a>
-      <a class="dl" data-os="linux" href="#install"><svg><use href="#i-linux"/></svg><span><b>Install on Linux</b><small>arm64 preview · Flatpak</small></span></a>
+      <a class="dl primary" data-os="mac" href="https://github.com/sudiptadeb/project-b/releases/download/v0.3.12/Project-B-0.3.12.dmg"><svg><use href="#i-apple"/></svg><span><b>Download for Mac</b><small>Apple silicon · DMG</small></span></a>
+      <a class="dl" data-os="android" href="https://github.com/sudiptadeb/project-b/releases/download/v0.3.12/Project-B-0.3.12.apk"><svg><use href="#i-android"/></svg><span><b>Download for Android</b><small>arm64 phones · APK</small></span></a>
+      <a class="dl" data-os="linux" href="#install"><svg><use href="#i-linux"/></svg><span><b>Install on Linux</b><small>Beta · arm64 · Flatpak</small></span></a>
     </div>
-    <p class="version"><span class="chip mono">Stable 0.3.8</span><a href="https://github.com/sudiptadeb/project-b/releases">Dev builds and older releases</a></p>
+    <p class="version"><span class="chip mono">Stable 0.3.12</span><a href="https://github.com/sudiptadeb/project-b/releases">Dev builds and older releases</a></p>
   </div>
 
   <section id="proof" class="reveal">
@@ -253,6 +285,21 @@ h3.sub + .lead { margin-bottom: 16px; }
       <div><b>Open a tab</b>The + in the tab list, or File, then New Tab.</div>
       <div><b>Change its shape</b>View, then Shell, in the menu bar.</div>
       <div><b>Look around</b>Settings, history, bookmarks: all real, all in this tab.</div>
+    </div>
+    <div class="lyrs" hidden aria-label="The window's layers, pulled apart">
+      <div class="scene" aria-hidden="true"><div class="stack">
+        <div class="p os"></div>
+        <div class="p content"><i style="width:45%"></i><i style="width:82%"></i><i style="width:70%"></i><i style="width:88%"></i><i style="width:64%"></i></div>
+        <div class="p shell"><b></b></div>
+        <div class="p frame"><span><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span></div>
+      </div></div>
+      <ol>
+        <li><span class="g">Frame</span><b>The frame band and the window buttons</b><span>4px of frame colour on the window's corner, over the page and the shell.</span></li>
+        <li><span class="g">Shell</span><b>The shell</b><span>A web page over the whole window, with a hole where the page shows.</span></li>
+        <li><span class="g">Content</span><b>The tab's page</b><span>A plain rectangle, where Go's layout puts it: the renderer's.</span></li>
+        <li><span class="g">OS</span><b>The desktop and the window</b><span>A rounded rectangle in the frame colour, under everything.</span></li>
+        <li class="note">The core draws nothing: it decides where each layer goes.</li>
+      </ol>
     </div>
     <p class="check live-only" hidden>Check it: <code>core.wasm</code> in your browser's network panel. It's built from <a href="https://github.com/sudiptadeb/project-b/tree/main/core/cmd/webdemo">core/cmd/webdemo</a>.</p>
   </section>
@@ -283,12 +330,12 @@ h3.sub + .lead { margin-bottom: 16px; }
     <div class="head">
       <span class="eyebrow">03 · The core and the renderer</span>
       <h2>Each part, on its own.</h2>
-      <p class="lead">Most browsers carry patches on all of Chrome. Project B starts a layer lower: Chromium's engine draws pages, and everything above it is new and kept apart.</p>
+      <p class="lead">Most browsers carry patches on all of Chromium. Project B starts a layer lower: Chromium's engine draws pages, and everything above it is new and kept apart.</p>
     </div>
     <div class="built">
       <div><span class="n">shell</span><b>Built and tested in a browser</b><p>A web page in Vue and Svelte. It runs and is tested against a stand-in renderer, with no Chromium build at all.</p></div>
       <div><span class="n">core</span><b>Plain Go, tested alone</b><p>Tabs, profiles, history, bookmarks, settings and updates. Its tests run with a stand-in renderer, the same one this page uses.</p></div>
-      <div><span class="n">renderer</span><b>Chromium's engine</b><p>The engine that draws pages, joined to the core through one interface. Chrome's own interface isn't in it.</p></div>
+      <div><span class="n">renderer</span><b>Chromium's engine</b><p>The engine that draws pages, joined to the core through one interface. Chromium's browser interface isn't in it.</p></div>
     </div>
   </section>
 
@@ -302,7 +349,7 @@ h3.sub + .lead { margin-bottom: 16px; }
       <div class="card"><span class="ic"><svg><use href="#i-import"/></svg></span><h3>Bring your passwords over</h3><p>Import passwords, bookmarks and history from another browser on your Mac. Nothing leaves it. Show or copy a password in one press.</p><img src="shots/passwords.png" alt="Passwords in Settings: one row a login, with Show and Copy"></div>
       <div class="card"><span class="ic"><svg><use href="#i-key"/></svg></span><h3>Passkeys</h3><p>Sites save their passkeys in Project B, and you sign in with Touch ID or your phone's screen lock.</p></div>
       <div class="card"><span class="ic"><svg><use href="#i-shield"/></svg></span><h3>Blocking, per site</h3><p>Block ads, or links to other sites, for each site from the address field.</p></div>
-      <div class="card quiet"><span class="ic"><svg><use href="#i-sync"/></svg></span><h3>Sync, if you want it</h3><p>Bookmarks, history, passwords and passkeys, through a sync server you run, encrypted before they leave your device.</p></div>
+      <div class="card quiet"><span class="ic"><svg><use href="#i-sync"/></svg></span><h3>Sync, if you want it</h3><p>Bookmarks, history, passwords and passkeys, encrypted before they leave your device. Through a sync server you run, or <a href="https://memd.debkosh.com/synckosh" target="_blank" rel="noopener">a small one to try</a>.</p></div>
     </div>
   </section>
 
@@ -316,8 +363,8 @@ h3.sub + .lead { margin-bottom: 16px; }
       <div><b>Stable</b><p>Each release after its tests. The app updates itself when one comes out.</p></div>
       <div><b>Dev</b><p>Each change as it lands, before its full tests. Choose in Settings.</p></div>
     </div>
-    <h3 class="sub" id="linux">On Linux</h3>
-    <p class="lead">A preview, for arm64. It installs as a Flatpak.</p>
+    <h3 class="sub" id="linux">On Linux (beta)</h3>
+    <p class="lead">A beta, for arm64 machines, installed as a Flatpak. New releases come through your software centre. Expect rough edges, and <a href="https://github.com/sudiptadeb/project-b/issues" target="_blank" rel="noopener">tell us on GitHub</a> when you find one.</p>
     <div class="linux">
       <ol>
         <li><span>On Ubuntu, first: <code>sudo apt install flatpak gnome-software-plugin-flatpak</code>. Debian, Fedora, Arch and KDE's own distros have it, or it's one command away.</span></li>
@@ -361,18 +408,13 @@ try {
   all.forEach((a) => a.classList.toggle('primary', a === first));
   first.parentNode.prepend(first);
   first.parentNode.append(alts);
-  if (os === 'android') document.querySelector('.try').hidden = true;
 } catch (e) {}
 
 // The shapes: each shell's picture, taken from this demo, light or dark as the reader's is.
-(() => {
-  const shells = [
-    ['standard', 'Standard', 'Tabs down the side or along the top, an address field, and a menu. The familiar one.'],
-    ['glide', 'Glide', 'A command bar for everything, spaces, favourites and split view.'],
-    ['terminal', 'Terminal', 'A strip of windows along the top and a prompt line for the address, like a terminal; split any window into panes.'],
-    ['fox', 'Fox', 'Tabs on top and a toolbar under them, in the classic layout.'],
-    ['minimal', 'Minimal', 'The least it can be: a slim list of tabs, one line for the address, nothing else.'],
-  ];
+// The desktop's shells, their names and words, are the registry's (shells.json, copied in by
+// build.sh), so a shell is renamed there alone.
+(async () => {
+  const shells = (await (await fetch('shells.json')).json()).filter((s) => !s.phone).map((s) => [s.id, s.name, s.description]);
   const picker = document.querySelector('.picker');
   const stage = document.querySelector('.stage');
   const capB = document.querySelector('.caption b');
@@ -423,6 +465,20 @@ try {
   els.forEach((el) => io.observe(el));
 })();
 
+// The window's layers, still: where the demo's live "See the layers" isn't, on a phone, with
+// reduced motion or with the page on its own. They part as they come into sight.
+(() => {
+  const el = document.querySelector('.lyrs');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = /Android|iPhone|iPod/.test(navigator.userAgent) || (window.top !== window ? top.innerWidth : innerWidth) < 640;
+  if (window.top !== window && !phone && !still) return;
+  el.hidden = false;
+  if (still || !('IntersectionObserver' in window)) { el.classList.add('apart'); return; }
+  new IntersectionObserver(([e], io) => {
+    if (e.isIntersecting) { setTimeout(() => el.classList.add('apart'), 250); io.disconnect(); }
+  }, { threshold: 0.45 }).observe(el);
+})();
+
 // Sent here because the demo couldn't start in this browser: say so, once.
 if (window.top === window && new URLSearchParams(location.search).has('nocore')) {
   const n = document.querySelector('.elsewhere');
@@ -437,6 +493,8 @@ if (window.top === window && new URLSearchParams(location.search).has('nocore'))
   // what is true there; inside the demo it says what is running around it.
   if (window.top === window) return;
   document.querySelectorAll('.live-only').forEach((el) => { el.hidden = false; });
+  // A phone has no menu bar or tab list to try them in.
+  if (/Android|iPhone|iPod/.test(navigator.userAgent) || top.innerWidth < 640) document.querySelector('.try').hidden = true;
   document.querySelectorAll('.alone-only').forEach((el) => { el.hidden = true; });
   document.querySelectorAll('.state[data-live]').forEach((el) => { el.textContent = el.dataset.live; });
   const q = new URLSearchParams(location.search);

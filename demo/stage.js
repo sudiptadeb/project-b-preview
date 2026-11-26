@@ -13,8 +13,13 @@ const OPENING = [
   'Like now: no renderer, and the rest is running in this tab.',
 ];
 
-// The tour, once the window is open: View › Shell › each of these, in turn.
-const TOUR = ['Glide', 'Terminal', 'Fox', 'Minimal', 'Standard'];
+// The tour, once the window is open: View › Shell › each of the desktop's shells, by the
+// names the registry gives them (shells.json), from the second, ending on the first, which
+// the window opens on. Each is [id, name].
+const TOUR = fetch('shells.json').then((r) => r.json()).then((all) => {
+  const desk = all.filter((s) => !s.phone).map((s) => [s.id, s.name]);
+  return [...desk.slice(1), desk[0]];
+});
 const TOUR_STEP_MS = 2200;
 
 const $ = (id) => document.getElementById(id);
@@ -71,6 +76,8 @@ addEventListener('message', (e) => {
   if (!m || !m.pbOS) return;
   if (m.pbOS === 'log') log(m.who, m.text);
   if (m.pbOS === 'visitor') handOver();
+  if (m.pbOS === 'layers') layersButton.setAttribute('aria-pressed', String(!!m.open));
+  if (m.pbOS === 'launched' || m.pbOS === 'state') layersButton.hidden = phone || reduced || !(m.pbOS === 'launched' || m.shown > 0);
   if (m.pbOS === 'restart') {
     log('you', 'opened Project B again: it starts afresh');
     setTimeout(() => location.reload(), 400);
@@ -125,13 +132,15 @@ async function tour() {
   const doc = osDoc();
   const topButton = (title) => [...doc.querySelectorAll('#menus > div > button')].find((b) => b.textContent === title);
   const item = (menu, title) => [...menu.querySelectorAll(':scope > .item')].find((b) => b.firstChild && b.firstChild.textContent === title);
-  for (const shell of TOUR) {
+  for (const [, shell] of await TOUR) {
     if (!touring) return;
     const view = await until(() => topButton('View'));
     if (!view || !touring) return;
     await moveTo(view);
     if (!touring) return;
     await press();
+    // The visitor may have taken over while the pointer moved; their click is theirs.
+    if (!touring) return;
     if (view.getAttribute('aria-expanded') !== 'true') view.click();
     const menu = await until(() => view.parentElement.querySelector(':scope > .menu'));
     const shellItem = menu && await until(() => item(menu, 'Shell'));
@@ -145,6 +154,7 @@ async function tour() {
     await moveTo(choice, 0.3);
     if (!touring) return;
     await press();
+    if (!touring) return;
     choice.click();
     // Out of the way, so the new shell is seen whole.
     pointer.style.transform = `translate(${innerWidth * 0.55}px, ${innerHeight * 0.6}px)`;
@@ -152,6 +162,18 @@ async function tour() {
     await wait(50);
     log('core', `same tabs and history; the shell is now ${shell}`);
     await wait(TOUR_STEP_MS);
+  }
+  // Last, the window pulled apart into its layers for a moment, so the button is found.
+  if (touring && !layersButton.hidden) {
+    await moveTo(layersButton);
+    if (touring) {
+      await press();
+      if (touring) {
+        await osFrame.contentWindow.pbLayers(true, 'tour');
+        await wait(2500);
+        if (osFrame.contentWindow.pbLayersOpen()) await osFrame.contentWindow.pbLayers(false, 'tour');
+      }
+    }
   }
   if (touring) {
     log('tour', 'your turn: try View › Shell');
@@ -170,7 +192,7 @@ async function tour() {
 // saying how far it has come, so the desktop never comes up empty.
 const LINE_MS = 1100;
 const LAST_MS = 1600;
-const FADE_MS = 600;
+const FADE_MS = 300;
 async function intro() {
   const el = $('intro');
   introPlaying = true;
@@ -181,9 +203,25 @@ async function intro() {
   addEventListener('keydown', skip, true);
   // pause waits ms, or less once skipped.
   const pause = (ms) => new Promise((r) => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
-  const ps = OPENING.map((t) => {
+  // Each line its own part of one hierarchy (stage.css): the headline, the three parts as
+  // separate words, a quieter line, and the last as the page's "running" chip.
+  const ps = OPENING.map((t, i) => {
     const p = document.createElement('p');
-    p.textContent = t;
+    p.className = 'l' + (i + 1);
+    if (i === 1) {
+      for (const w of t.split(/\s+/)) {
+        const s = document.createElement('span');
+        s.textContent = w.replace(/\.$/, '');
+        p.append(s);
+      }
+      p.setAttribute('aria-label', t);
+    } else if (i === 3) {
+      const s = document.createElement('span');
+      s.textContent = t;
+      p.append(s);
+    } else {
+      p.textContent = t;
+    }
     el.append(p);
     return p;
   });
@@ -221,6 +259,18 @@ async function intro() {
   el.remove();
 }
 
+// ---- See the layers: the window pulled apart (the OS page's pbLayers) ----------------
+
+const layersButton = $('layers-button');
+layersButton.addEventListener('click', (e) => {
+  const os = osFrame.contentWindow;
+  if (os.pbLayers) os.pbLayers(undefined, e.isTrusted ? 'you' : 'tour');
+});
+addEventListener('keydown', (e) => {
+  const os = osFrame.contentWindow;
+  if (e.key === 'Escape' && os && os.pbLayersOpen && os.pbLayersOpen()) os.pbLayers(false, 'you');
+});
+
 // ---- Download -------------------------------------------------------------------------
 
 const dlButton = $('download-button');
@@ -251,11 +301,79 @@ fsButton.addEventListener('click', (e) => {
 document.addEventListener('fullscreenchange', fsShow);
 fsShow();
 
+// ---- Full screen, offered first ----------------------------------------------------------
+
+// Before the intro, where the browser can and the page isn't already full screen: "Go full
+// screen" (its press is the gesture full screen needs), or "Not now". Esc, any other key, a
+// press elsewhere, or FS_MS passing starts the intro as it is. The countdown waits while the
+// pointer rests on the offer. Phones never see it.
+const FS_MS = 2000;
+function offerFullScreen() {
+  if (phone || !document.fullscreenEnabled || document.fullscreenElement) return Promise.resolve();
+  return new Promise((done) => {
+    const el = document.createElement('div');
+    el.id = 'fs-prompt';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Best experienced in full screen');
+    el.innerHTML = '<div class="eyebrow">Best experienced in full screen</div>' +
+      '<div class="row"><button class="go" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>Go full screen</button>' +
+      '<button class="later" type="button">Not now</button></div><div class="time" aria-hidden="true"><i></i></div>';
+    el.style.setProperty('--fs-ms', FS_MS + 'ms');
+    document.body.append(el);
+    const go = el.querySelector('.go');
+    go.focus({ preventScroll: true });
+    let left = FS_MS;
+    let since = performance.now();
+    let timer = setTimeout(() => finish(false), left);
+    let over = false;
+    const finish = (full) => {
+      if (!el.isConnected || el.classList.contains('leaving')) return;
+      clearTimeout(timer);
+      removeEventListener('keydown', onKey, true);
+      if (full) document.documentElement.requestFullscreen?.().catch(() => {});
+      el.classList.add('leaving');
+      setTimeout(() => { el.remove(); done(); }, reduced ? 0 : 250);
+    };
+    // Resting on the offer holds the countdown, so reaching for the button never loses it.
+    const card = el.querySelector('.row');
+    card.addEventListener('pointerenter', () => {
+      if (over) return;
+      over = true;
+      clearTimeout(timer);
+      left -= performance.now() - since;
+      el.classList.add('paused');
+    });
+    card.addEventListener('pointerleave', () => {
+      if (!over) return;
+      over = false;
+      since = performance.now();
+      timer = setTimeout(() => finish(false), Math.max(left, 300));
+      el.classList.remove('paused');
+    });
+    go.addEventListener('click', (e) => { e.stopPropagation(); finish(true); });
+    el.querySelector('.later').addEventListener('click', (e) => { e.stopPropagation(); finish(false); });
+    el.addEventListener('click', () => finish(false));
+    const onKey = (e) => {
+      if (e.key === 'Tab') return;
+      if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === go) {
+        e.preventDefault();
+        finish(true);
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && el.contains(document.activeElement)) return;
+      e.preventDefault();
+      finish(false);
+    };
+    addEventListener('keydown', onKey, true);
+  });
+}
+
 // ---- Start ----------------------------------------------------------------------------
 
 (async () => {
   // The intro plays on every load while the core starts; one who asked for less motion sees
   // its lines still, then the desktop, with no tour.
+  await offerFullScreen();
   const introDone = intro();
   let started = true;
   try {
@@ -276,7 +394,7 @@ fsShow();
   await new Promise((r) => osFrame.addEventListener('load', r, { once: true }));
   osDoc().addEventListener('click', closeDownload);
   // The other shells, fetched while the first one shows, so switching is quick.
-  for (const id of ['glide', 'terminal', 'fox', 'minimal']) {
+  for (const [id] of (await TOUR).slice(0, -1)) {
     for (const ext of ['js', 'css']) {
       const l = document.createElement('link');
       l.rel = 'prefetch';

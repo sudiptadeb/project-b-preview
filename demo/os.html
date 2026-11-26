@@ -11,8 +11,8 @@
   a real window is. Above them is the menu bar the app sets, and on the desktop the app's
   icon, which opens the app as the Dock does.
 
-    ?phone       a phone's: no menu bar or window frame, the app over the whole screen
-                 under a status bar, and a home bar to go back to the home screen.
+    ?phone       a phone's: no menu bar or window frame, the app as one window inset in
+                 the screen under a status bar, and a home bar to go back to the home screen.
     ?launched    the app is open from the start; otherwise its icon opens it, as a person
                  does (the web demo's stage).
 -->
@@ -102,7 +102,6 @@
   /* The windows. */
   .win { position: absolute; border-radius: 12px; overflow: hidden; box-shadow: var(--win-shadow); transform-origin: 0 0; will-change: transform, opacity; }
   .win iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-  .win.zoomed { border-radius: 0; }
   .win.hidden { visibility: hidden; pointer-events: none; }
   /* The window's own buttons, which the OS answers, over where the engine reports them. */
   .win .buttons { position: absolute; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
@@ -111,12 +110,37 @@
   .win .buttons:hover button:nth-child(2)::after { content: "–"; color: #8a5a00; }
   .win .buttons:hover button:nth-child(3)::after { content: "+"; color: #0b5d1e; }
 
-  /* A phone: a status bar, the home screen's icons, and the app over the whole screen. */
-  .phone #menubar { height: 28px; padding: 0 16px; font-weight: 600; font-size: 13px; }
+  /* The layers: the front window pulled apart (os.js, layersPart), its labels beside it. */
+  .win.layers { overflow: visible; box-shadow: none; background: transparent; }
+  .win.layers iframe { pointer-events: none; }
+  /* The app's icon on the desktop would show through the window's gaps: it steps back. */
+  #icons { transition: opacity 0.3s ease; }
+  .layering #icons { opacity: 0; }
+  .win.layers .buttons { display: none; }
+  #layers { position: fixed; inset: 0; z-index: 999; cursor: default; }
+  #layers svg { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.3s ease; }
+  #layers svg path { fill: none; stroke: var(--brand-a); stroke-opacity: 0.45; stroke-dasharray: 3 4; }
+  #layers svg circle { fill: var(--brand-a); }
+  #layers .lab, #layers .note { position: absolute; opacity: 0; transform: translateY(4px); transition: opacity 0.3s ease, transform 0.3s ease; }
+  #layers.shown svg, #layers.shown .lab, #layers.shown .note { opacity: 1; transform: none; }
+  #layers .lab .g { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-a); }
+  #layers .lab b { display: block; font-size: 14px; margin-top: 2px; color: var(--text); }
+  #layers .lab span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+  #layers .note { margin: 0; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--brand-a); }
+  @media (prefers-color-scheme: dark) {
+    #layers svg path { stroke: var(--mint); } #layers svg circle { fill: var(--mint); }
+    #layers .lab .g, #layers .note { color: var(--mint); }
+  }
+
+  /* A phone: a status bar, the home screen's icons, and the app as a window inset evenly,
+     with a thin dark edge (a light one on the dark wall, where dark would not show). */
+  .phone { --phone-edge: #15191b; }
+  @media (prefers-color-scheme: dark) { .phone { --phone-edge: rgba(255, 255, 255, 0.22); } }
+  .phone #menubar { height: 28px; padding: 0 16px; font-weight: 600; font-size: 13px; background: none; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .phone #menus, .phone #menubar .mark { display: none; }
   .phone #icons { inset: 28px 0 0; place-items: start; padding: 36px 0 0 24px; }
   .phone #app-icon img { width: 64px; height: 64px; }
-  .phone .win { border-radius: 0; box-shadow: none; }
+  .phone .win { border-radius: 20px; box-shadow: 0 0 0 2.5px var(--phone-edge), var(--win-shadow); }
   #home-bar { position: absolute; z-index: 1000; left: 50%; bottom: 0; width: 160px; height: 22px; transform: translateX(-50%); border: 0; background: none; padding: 0; cursor: pointer; }
   #home-bar::after { content: ""; display: block; width: 120px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--text); opacity: 0.55; }
 </style>
